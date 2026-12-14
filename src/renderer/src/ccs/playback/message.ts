@@ -20,7 +20,11 @@ export class PlayOrPauseMessage extends SingleMessage {
   }
 }
 
-export class NextSongMessage extends SingleMessage {}
+export class NextSongMessage extends SingleMessage {
+  constructor(public force: boolean = false) {
+    super()
+  }
+}
 
 export class PreviousSongMessage extends SingleMessage {}
 

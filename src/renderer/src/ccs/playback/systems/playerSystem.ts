@@ -106,38 +106,38 @@ export class PlayerSystem {
   /**
    * 播放下一首
    */
-  @System({
-    messageClass: NextSongMessage
-  })
-  static nextSong(playerComponent: PlayerComponent, playlistComponent: PlaylistComponent) {
+  @System()
+  static nextSong(
+    message: NextSongMessage,
+    playerComponent: PlayerComponent,
+    playlistComponent: PlaylistComponent
+  ) {
     const { currentList, currentIndex, fmList, intelligenceList, currentSong } = playlistComponent
     const { playMode } = playerComponent
+    const goNextInList = () => {
+      if (currentList.length === 0) return
+      PlaySongMessage.send(currentList[(currentIndex + 1) % currentList.length])
+    }
+
+    const replayCurrent = () => {
+      if (!currentSong?.id) return
+      PlaySongMessage.send(currentSong)
+    }
+
+    const playFm = () => this.consumeBuffer(fmList, () => LoadFMPlaylistMessage.send())
+
+    const playIntelligence = () =>
+      this.consumeBuffer(intelligenceList, () => LoadIntelligencePlaylistMessage.send())
 
     match(playMode)
       // 列表类模式
-      .with(P.union('order', 'random'), () => {
-        if (currentList.length === 0) return
-        const nextIndex = (currentIndex + 1) % currentList.length
-        PlaySongMessage.send(currentList[nextIndex])
-      })
-
-      // 单曲循环
-      .with('loop', () => {
-        if (!currentSong?.id) return
-        PlaySongMessage.send(currentSong)
-      })
-
+      .with(P.union('order', 'random'), goNextInList)
+      // 单曲循环：force 时前进，否则重播
+      .with('loop', () => (message.force ? goNextInList() : replayCurrent()))
       // FM
-      .with('fm', () => {
-        this.consumeBuffer(fmList, () => LoadFMPlaylistMessage.send())
-      })
-
+      .with('fm', playFm)
       // 心动模式
-      .with('intelligence', () => {
-        this.consumeBuffer(intelligenceList, () => {
-          LoadIntelligencePlaylistMessage.send()
-        })
-      })
+      .with('intelligence', playIntelligence)
       .exhaustive()
   }
 

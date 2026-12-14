@@ -52,7 +52,7 @@ export class Player {
       this.isPlaying = false
     })
     this.audio.addEventListener('ended', () => {
-      NextSongMessage.send()
+      NextSongMessage.send(true)
     })
     // 注入元数据,重新确认一次时长
     this.audio.addEventListener('loadedmetadata', () => {
